@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>굴곡반경 간이계산기</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success-color: #10b981;
+            --success-bg: #d1fae5;
+            --error-color: #ef4444;
+            --error-bg: #fee2e2;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 24px 24px 0 24px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            flex: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        /* 2-Column Layout */
+        .main-layout {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+
+        .left-col {
+            flex: 1;
+            min-width: 0; /* flex 자식 요소의 넘침 방지 */
+        }
+
+        .right-col {
+            flex: 0 0 350px;
+        }
+
+        /* 반응형 모바일 모드 */
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+            .main-layout {
+                flex-direction: column;
+            }
+            .right-col {
+                flex: none;
+                width: 100%;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .card:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        /* 입력 폼 요소 스타일 */
+        select, input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            color: var(--text-main);
+            transition: border-color 0.2s;
+            font-family: inherit;
+            appearance: none;
+            background-color: #fff;
+        }
+
+        select {
+            /* 커스텀 화살표 아이콘 */
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+            padding-right: 40px;
+            cursor: pointer;
+        }
+
+        select:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        ::placeholder {
+            color: #aaaaaa; /* 연한 회색 */
+            opacity: 1;
+            font-style: normal;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .input-row > div {
+            flex: 1;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper input {
+            padding-right: 40px;
+        }
+
+        .input-wrapper .unit {
+            position: absolute;
+            right: 12px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .auto-value-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 8px;
+        }
+
+        .auto-value-box .label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .auto-value-box .value {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .error-text {
+            font-size: 0.85rem;
+            color: var(--error-color);
+            margin-top: 6px;
+            display: none;
+        }
+
+        /* Result Section */
+        .result-card {
+            background-color: #1e293b;
+            color: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .result-item:first-child {
+            padding-top: 0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .result-label {
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .result-value span.unit {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-left: 4px;
+        }
+
+        .badge {
+            padding: 6px 16px;
+            border-radius: 9999px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .badge.success {
+            background-color: var(--success-bg);
+            color: var(--success-color);
+        }
+
+        .badge.error {
+            background-color: var(--error-bg);
+            color: var(--error-color);
+        }
+
+        .badge.none {
+            background-color: #334155;
+            color: #94a3b8;
+        }
+
+        .formula-info {
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px dashed rgba(255,255,255,0.2);
+            font-size: 0.85rem;
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        /* Reference Section */
+        .reference-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
+
+        .reference-img-wrapper {
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            width: 100%;
+            min-height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .reference-img-wrapper img {
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .fallback-box {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .reference-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .disclaimer {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding: 20px 0;
+            margin-top: 40px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>굴곡반경 간이계산기</h1>
+            <p>본 계산기는 현장 간이 검토용입니다.</p>
+        </div>
+
+        <div class="main-layout">
+            <!-- 왼쪽: 입력 및 결과 영역 -->
+            <div class="left-col">
+                <div class="card">
+                    <!-- 장소 선택 -->
+                    <div class="form-group">
+                        <label class="form-label" for="locationSelect">장소</label>
+                        <select id="locationSelect" onchange="calculate()">
+                            <option value="관로" selected>관로</option>
+                            <option value="맨홀내">맨홀내</option>
+                            <option value="전력구">전력구</option>
+                        </select>
+                    </div>
+
+                    <!-- 케이블 선택 -->
+                    <div class="form-group">
+                        <label class="form-label" for="cableSelect">케이블</label>
+                        <select id="cableSelect" onchange="calculate()"></select>
+                    </div>
+
+                    <!-- Sheath -->
+                    <div class="form-group">
+                        <label class="form-label">Sheath (외경)</label>
+                        <div class="auto-value-box">
+                            <span class="label">자동 산출값</span>
+                            <span class="value" id="autoSheathDisplay">- mm</span>
+                        </div>
+                        <div class="input-wrapper">
+                            <input type="number" id="manualSheath" placeholder="수동 입력 (선택사항)" step="0.1" oninput="calculate()">
+                            <span class="unit">mm</span>
+                        </div>
+                        <p class="help-text">수동 입력 시 자동 산출값보다 우선 적용됩니다.</p>
+                    </div>
+
+                    <!-- L & h -->
+                    <div class="input-row">
+                        <div class="form-group">
+                            <label class="form-label" for="inputL">거리 L</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="inputL" placeholder="(값을 입력)" oninput="calculate()">
+                                <span class="unit">mm</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="inputH">높이 h</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="inputH" placeholder="(값을 입력)" oninput="calculate()">
+                                <span class="unit">mm</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="lhError" class="error-text">h 값은 0보다 커야 계산이 가능합니다.</p>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-item">
+                        <span class="result-label">허용 굴곡반경</span>
+                        <div class="result-value"><span id="allowedR">-</span><span class="unit">mm</span></div>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">계산 굴곡반경</span>
+                        <div class="result-value"><span id="calculatedR">-</span><span class="unit">mm</span></div>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">판정 결과</span>
+                        <div id="judgeBadge" class="badge none">-</div>
+                    </div>
+                    
+                    <div class="formula-info">
+                        <p>• 허용 R = Sheath × 30(관로) 또는 × 20(맨홀내/전력구)</p>
+                        <p>• 계산 R = L² / (8h) + h/2</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽: Reference 영역 -->
+            <div class="right-col">
+                <div class="card">
+                    <div class="reference-title">Reference</div>
+                    <div class="reference-img-wrapper">
+                        <img id="refImage" src="./reference.png" alt="Reference Diagram">
+                        <div id="refFallback" class="fallback-box" style="display:none;">
+                            reference.png 파일을 같은 폴더에 넣어주세요.
+                        </div>
+                    </div>
+                    <p class="reference-desc">L: 거리 / h: 높이 / R: 굴곡반경</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="disclaimer">
+            <p>본 계산기는 현장 간이 검토용으로만 사용하십시오.</p>
+            <p>최종 설계 및 시공 검토는 별도 기준에 따라 확인이 필요합니다.</p>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Gaon Cable Co., Ltd.
+    </footer>
+
+    <script>
+        // [설정] 참고 이미지 파일명 지정
+        // 같은 폴더 내에 해당 이름의 이미지 파일을 위치시키면 자동 로드됩니다.
+        const REFERENCE_IMAGE_PATH = "./reference.png";
+
+        const cableData = [
+            { cable: "154kV 400SQ", sheath: 83.3 },
+            { cable: "154kV 600SQ", sheath: 90.8 },
+            { cable: "154kV 800SQ", sheath: 93.0 },
+            { cable: "154kV 1000SQ", sheath: 99.0 },
+            { cable: "154kV 1200SQ", sheath: 101.9 },
+            { cable: "154kV 2000SQ", sheath: 116.3 },
+            { cable: "154kV 2500SQ", sheath: 124.1 },
+            { cable: "345kV 600SQ", sheath: 111.5 },
+            { cable: "345kV 1200SQ", sheath: 125.7 },
+            { cable: "345kV 2000SQ", sheath: 140.1 },
+            { cable: "345kV 2500SQ", sheath: 146.0 }
+        ];
+
+        // 1. 초기 셋팅 함수
+        function init() {
+            // 이미지 경로 적용 및 에러 핸들링
+            const img = document.getElementById('refImage');
+            const fallback = document.getElementById('refFallback');
+
+            img.onload = function () {
+                img.style.display = 'block';
+                fallback.style.display = 'none';
+            };
+
+            img.onerror = function () {
+                img.style.display = 'none';
+                fallback.style.display = 'flex';
+            };
+
+            img.src = REFERENCE_IMAGE_PATH;
+
+            const select = document.getElementById('cableSelect');
+            cableData.forEach((item, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.text = item.cable;
+                select.appendChild(option);
+            });
+            calculate(); // 기본값으로 초기 계산 실행
+        }
+
+        // 2. 자동 Sheath 값 가져오기
+        function getAutoSheath() {
+            const select = document.getElementById('cableSelect');
+            const selectedIndex = select.value;
+            return cableData[selectedIndex].sheath;
+        }
+
+        // 3. 실제 적용할 Sheath 값 결정
+        function getAppliedSheath() {
+            const autoSheath = getAutoSheath();
+            const manualInput = document.getElementById('manualSheath').value;
+            
+            // 화면 상의 자동 산출값 업데이트
+            document.getElementById('autoSheathDisplay').innerText = autoSheath.toFixed(1) + ' mm';
+
+            if (manualInput !== "" && !isNaN(parseFloat(manualInput))) {
+                return parseFloat(manualInput);
+            }
+            return autoSheath;
+        }
+
+        // 4. 허용 굴곡반경 계산
+        function calculateAllowedR(appliedSheath) {
+            const location = document.getElementById('locationSelect').value;
+            // 관로일 경우 30배, 그 외(맨홀내, 전력구)는 20배
+            const multiplier = (location === "관로") ? 30 : 20;
+            return appliedSheath * multiplier;
+        }
+
+        // 5. 계산 굴곡반경 (R) 계산
+        function calculateRadius(L, h) {
+            return Math.pow(L, 2) / (8 * h) + (h / 2);
+        }
+
+        // 6. 판정 결과 뱃지 렌더링
+        function renderBadge(status) {
+            const badge = document.getElementById('judgeBadge');
+            badge.className = 'badge'; 
+            
+            if (status === "success") {
+                badge.classList.add('success');
+                badge.innerText = "만족";
+            } else if (status === "error") {
+                badge.classList.add('error');
+                badge.innerText = "불만족";
+            } else {
+                badge.classList.add('none');
+                badge.innerText = "-";
+            }
+        }
+
+        // 7. 메인 렌더링 및 로직 관리
+        function calculate() {
+            const L = parseFloat(document.getElementById('inputL').value);
+            const h = parseFloat(document.getElementById('inputH').value);
+            const errorText = document.getElementById('lhError');
+            
+            const appliedSheath = getAppliedSheath();
+            const allowedR = calculateAllowedR(appliedSheath);
+
+            // 허용반경 표시 (소수점 1자리까지, .0으로 끝나면 정수처럼 표시)
+            document.getElementById('allowedR').innerText = allowedR.toFixed(1).replace(/\.0$/, '');
+
+            // 입력값 방어 로직 (비어있거나 0 이하일 때)
+            if (isNaN(L) || isNaN(h) || L <= 0 || h <= 0) {
+                document.getElementById('calculatedR').innerText = "-";
+                renderBadge("none");
+                
+                if (h <= 0 && document.getElementById('inputH').value !== "") {
+                    errorText.style.display = 'block';
+                } else {
+                    errorText.style.display = 'none';
+                }
+                return;
+            }
+            
+            errorText.style.display = 'none';
+
+            // 계산 R
+            const R = Math.round(calculateRadius(L, h));
+            document.getElementById('calculatedR').innerText = R.toLocaleString();
+
+            // 판정 (계산 R >= 허용 R)
+            if (R >= allowedR) {
+                renderBadge("success");
+            } else {
+                renderBadge("error");
+            }
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = init;
+    </script>
+</body>
+</html>
